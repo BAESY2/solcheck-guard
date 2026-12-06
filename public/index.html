@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SolCheck Guard — Pre-Swap Solana Token Safety & Liquidity Guard</title>
+  <style>
+    :root {
+      --bg: #0b0f17; --card: #121826; --card2: #182032; --border: #24304a;
+      --text: #e6edf7; --muted: #93a4c3; --accent: #14f195; --accent2: #9945ff;
+      --safe: #10b981; --warn: #f59e0b; --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: radial-gradient(circle at top right, #181331 0%, var(--bg) 45%); color: var(--text); min-height: 100vh; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 18px 60px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 24px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo { width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--accent2), var(--accent)); display: grid; place-items: center; font-weight: 800; color: #091018; font-size: 18px; }
+    h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .btn { background: linear-gradient(135deg, var(--accent2), #6d28d9); color: #fff; border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 13px; cursor: pointer; transition: opacity .15s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+    .btn:hover { opacity: .9; }
+    .btn-ghost { background: var(--card2); border: 1px solid var(--border); color: var(--text); }
+    .btn-green { background: linear-gradient(135deg, #059669, #10b981); color: #03150e; }
+    .hero { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; margin-bottom: 20px; }
+    .search-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input[type="text"] { flex: 1; min-width: 240px; background: #0c121e; border: 1px solid var(--border); border-radius: 10px; padding: 13px 14px; color: var(--text); font-size: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    input[type="text"]:focus { outline: none; border-color: var(--accent); }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; font-size: 12px; color: var(--muted); }
+    .chip { background: var(--card2); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer; }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 6px; }
+    .val { font-size: 20px; font-weight: 700; }
+    .small { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .SAFE { background: rgba(16,185,129,.18); color: #34d399; border: 1px solid rgba(16,185,129,.4); }
+    .CAUTION { background: rgba(245,158,11,.18); color: #fbbf24; border: 1px solid rgba(245,158,11,.4); }
+    .DANGER { background: rgba(239,68,68,.18); color: #f87171; border: 1px solid rgba(239,68,68,.4); }
+    .summary-box { background: linear-gradient(135deg, rgba(153,69,255,.12), rgba(20,241,149,.08)); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+    .tok-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
+    .tok-id { display: flex; align-items: center; gap: 12px; }
+    .tok-img { width: 44px; height: 44px; border-radius: 50%; background: var(--card2); object-fit: cover; }
+    .score-pill { font-size: 26px; font-weight: 800; }
+    .bar-wrap { height: 12px; background: #1e293b; border-radius: 999px; overflow: hidden; display: flex; margin: 10px 0 6px; }
+    .bar-buy { background: var(--safe); height: 100%; }
+    .bar-sell { background: var(--danger); height: 100%; }
+    ul.flags { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    ul.flags li { padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--card2); border-left: 4px solid var(--muted); }
+    ul.flags li.CRITICAL { border-left-color: var(--danger); background: rgba(239,68,68,.09); }
+    ul.flags li.HIGH { border-left-color: #f97316; background: rgba(249,115,22,.09); }
+    ul.flags li.MEDIUM { border-left-color: var(--warn); }
+    ul.flags li.OK { border-left-color: var(--safe); background: rgba(16,185,129,.08); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    .trending-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+    .trend-item { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; cursor: pointer; transition: border-color .15s; }
+    .trend-item:hover { border-color: var(--accent); }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); }
+    .hidden { display: none; }
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .status { font-size: 13px; color: var(--accent); margin-top: 10px; }
+    .err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">SC</div>
+        <div>
+          <h1>SolCheck Guard</h1>
+          <div class="sub">Plain-English Pre-Swap Solana Token Safety · CoinGecko Onchain API + Solana Mainnet RPC</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="btnWallet" class="btn">Connect Phantom Wallet</button>
+        <a class="btn btn-ghost" href="/api/actions/check?mint=JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN" target="_blank">Solana Blink JSON</a>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="search-row">
+        <input id="mintInput" type="text" placeholder="Paste any Solana token mint address (e.g. JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN)" />
+        <button id="btnCheck" class="btn btn-green">Run Pre-Swap Check</button>
+      </div>
+      <div class="chips">
+        <span>Quick checks:</span>
+        <button class="chip" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</button>
+        <button class="chip" data-mint="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
+        <button class="chip" data-mint="4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R">RAY</button>
+        <button class="chip" data-mint="EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm">WIF</button>
+      </div>
+      <div id="status" class="status"></div>
+    </section>
+
+    <section id="walletBox" class="card hidden" style="margin-bottom:18px;">
+      <div class="row-between" style="margin-bottom:10px;">
+        <div><strong>Connected Wallet Holdings</strong> <span id="walletAddr" class="mono"></span></div>
+        <span class="small">Click any token to run Pre-Swap Guard</span>
+      </div>
+      <div id="walletTokens" class="chips"></div>
+    </section>
+
+    <section id="reportArea" class="hidden">
+      <div class="summary-box">
+        <div class="tok-head">
+          <div class="tok-id">
+            <img id="tokImg" class="tok-img" src="" alt="" />
+            <div>
+              <div style="font-size:20px;font-weight:800;"><span id="tokName"></span> <span id="tokSym" style="color:var(--muted);font-weight:600;"></span></div>
+              <div id="tokMint" class="mono"></div>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <span id="gradeBadge" class="badge"></span>
+            <div class="score-pill"><span id="scoreVal">0</span><span style="font-size:14px;color:var(--muted);">/100</span></div>
+          </div>
+        </div>
+        <p id="plainSummary" style="margin:0;line-height:1.55;font-size:14px;"></p>
+        <div class="actions-bar">
+          <a id="lnkJup" class="btn btn-green" target="_blank">Swap on Jupiter</a>
+          <a id="lnkGecko" class="btn btn-ghost" target="_blank">GeckoTerminal</a>
+          <a id="lnkSolscan" class="btn btn-ghost" target="_blank">Solscan On-Chain</a>
+          <button id="btnBlink" class="btn btn-ghost">Copy Solana Blink URL</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="label">Price &amp; 24h Volume</div>
+          <div id="mPrice" class="val">-</div>
+          <div id="mVol" class="small">-</div>
+        </div>
+        <div class="card">
+          <div class="label">Top Pool Liquidity &amp; Age</div>
+          <div id="mLiq" class="val">-</div>
+          <div id="mAge" class="small">-</div>
+        </div>
+        <div class="card">
+          <div class="label">On-Chain SPL Authorities</div>
+          <div id="mAuth" class="val" style="font-size:15px;">-</div>
+          <div id="mProg" class="small">-</div>
+        </div>
+        <div class="card">
+          <div class="label">Valuation &amp; Holders</div>
+          <div id="mFdv" class="val">-</div>
+          <div id="mHolders" class="small">-</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <div class="row-between">
+          <div class="label" style="margin:0;">Live DEX Order Flow (Last <span id="tradeN">0</span> On-Chain Trades)</div>
+          <div id="flowMeta" class="small"></div>
+        </div>
+        <div class="bar-wrap">
+          <div id="barBuy" class="bar-buy" style="width:50%;"></div>
+          <div id="barSell" class="bar-sell" style="width:50%;"></div>
+        </div>
+        <div class="row-between small">
+          <span id="buyText" style="color:#34d399;">Buy: -</span>
+          <span id="sellText" style="color:#f87171;">Sell: -</span>
+        </div>
+      </div>
+
+      <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+        <div class="card">
+          <div class="label">Risk Flags &amp; Verified Safety Signals</div>
+          <ul id="flagList" class="flags"></ul>
+        </div>
+        <div class="card">
+          <div class="label">Top Solana Liquidity Pools (CoinGecko Onchain)</div>
+          <table>
+            <thead><tr><th>Pool</th><th>DEX</th><th>Liquidity</th><th>24h Vol</th></tr></thead>
+            <tbody id="poolRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:20px;">
+      <div class="row-between" style="margin-bottom:12px;">
+        <div>
+          <div class="label" style="margin:0;">Live Trending Long-Tail Solana Pools (CoinGecko / GeckoTerminal)</div>
+          <div class="small">Click any trending token to run an instant Pre-Swap Safety Check</div>
+        </div>
+        <button id="btnRefreshTrend" class="btn btn-ghost">Refresh</button>
+      </div>
+      <div id="trendingGrid" class="trending-grid">Loading live Solana pools...</div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const fmtUsd = (n) => {
+      if (n == null || !Number.isFinite(n)) return "N/A";
+      if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+      if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+      if (n >= 1e3) return "$" + (n / 1e3).toFixed(1) + "K";
+      return "$" + n.toFixed(2);
+    };
+    const fmtPrice = (p) => {
+      if (!p) return "$0";
+      if (p < 0.0001) return "$" + p.toExponential(3);
+      if (p < 1) return "$" + p.toPrecision(4);
+      return "$" + p.toFixed(4);
+    };
+
+    let currentMint = "";
+
+    async function runCheck(mint) {
+      mint = (mint || "").trim();
+      if (!mint) return;
+      currentMint = mint;
+      $("mintInput").value = mint;
+      $("status").className = "status";
+      $("status").textContent = "Querying live CoinGecko Onchain API + Solana Mainnet RPC...";
+      try {
+        const res = await fetch("/api/check?mint=" + encodeURIComponent(mint));
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || "Lookup failed");
+        renderReport(d);
+        $("status").textContent = "Verified live at " + new Date(d.checkedAt).toLocaleTimeString() + " (" + d.dataSource + ")";
+      } catch (e) {
+        $("status").className = "status err";
+        $("status").textContent = "Error: " + e.message;
+      }
+    }
+
+    function renderReport(d) {
+      $("reportArea").classList.remove("hidden");
+      $("tokImg").src = d.token.imageUrl || "https://coin-images.coingecko.com/coins/images/4128/large/solana.png";
+      $("tokName").textContent = d.token.name;
+      $("tokSym").textContent = "$" + d.token.symbol;
+      $("tokMint").textContent = d.token.address;
+      $("scoreVal").textContent = d.risk.score;
+      $("gradeBadge").textContent = d.risk.grade;
+      $("gradeBadge").className = "badge " + d.risk.grade;
+      $("plainSummary").textContent = d.plainEnglishSummary;
+
+      $("lnkJup").href = d.links.jupiterSwap;
+      $("lnkGecko").href = d.links.geckoterminal;
+      $("lnkSolscan").href = d.links.solscan;
+
+      const chg = d.liquidity.priceChange24hPct;
+      $("mPrice").textContent = fmtPrice(d.token.priceUsd);
+      $("mVol").textContent = `24h Vol: ${fmtUsd(d.token.volume24hUsd)}` + (chg != null ? ` · 24h: ${chg >= 0 ? "+" : ""}${chg.toFixed(1)}%` : "");
+
+      $("mLiq").textContent = fmtUsd(d.liquidity.topPoolLiquidityUsd);
+      const age = d.liquidity.poolAgeHours;
+      $("mAge").textContent = age == null ? "Pool age: N/A" : (age < 48 ? `Pool age: ${age.toFixed(1)} hours` : `Pool age: ${Math.floor(age / 24)} days`);
+
+      const ma = d.onchainSecurity.mintAuthorityActive;
+      const fa = d.onchainSecurity.freezeAuthorityActive;
+      $("mAuth").innerHTML =
+        `Mint: <span style="color:${ma ? "#f87171" : "#34d399"}">${ma === null ? "Unknown" : ma ? "ACTIVE" : "Revoked"}</span> · ` +
+        `Freeze: <span style="color:${fa ? "#f87171" : "#34d399"}">${fa === null ? "Unknown" : fa ? "ACTIVE" : "Revoked"}</span>`;
+      $("mProg").textContent = d.onchainSecurity.isToken2022 ? "Program: Token-2022" : "Program: Standard SPL Token";
+
+      $("mFdv").textContent = "FDV " + fmtUsd(d.token.fdvUsd);
+      const ratio = d.liquidity.fdvToLiquidityRatio;
+      const top10 = d.onchainSecurity.top10HolderPct;
+      $("mHolders").textContent =
+        (ratio ? `FDV/Liq: ${ratio.toFixed(1)}x` : "FDV/Liq: N/A") +
+        (top10 != null ? ` · Top 10: ${top10.toFixed(1)}%` : " · Top 10: RPC rate-limited");
+
+      // Order flow bar
+      const f = d.orderFlow;
+      $("tradeN").textContent = f.tradesSampled;
+      const sellPct = f.sellVolumeSharePct != null ? f.sellVolumeSharePct : 50;
+      const buyPct = 100 - sellPct;
+      $("barBuy").style.width = buyPct.toFixed(1) + "%";
+      $("barSell").style.width = sellPct.toFixed(1) + "%";
+      $("buyText").textContent = `Buys: ${f.buyCount} (${fmtUsd(f.buyVolUsd)} · ${buyPct.toFixed(1)}%)`;
+      $("sellText").textContent = `Sells: ${f.sellCount} (${fmtUsd(f.sellVolUsd)} · ${sellPct.toFixed(1)}%)`;
+      $("flowMeta").textContent = `Unique wallets: ${f.uniqueWallets} · Largest sell: ${fmtUsd(f.largestSellUsd)}`;
+
+      // Flags + positives
+      const ul = $("flagList");
+      ul.innerHTML = "";
+      for (const fl of d.risk.flags) {
+        const li = document.createElement("li");
+        li.className = fl.severity;
+        li.innerHTML = `<strong>[${fl.severity}]</strong> ${fl.message}`;
+        ul.appendChild(li);
+      }
+      for (const pos of d.risk.positives) {
+        const li = document.createElement("li");
+        li.className = "OK";
+        li.innerHTML = `<strong>[OK]</strong> ${pos}`;
+        ul.appendChild(li);
+      }
+
+      // Top pools table
+      const tb = $("poolRows");
+      tb.innerHTML = "";
+      for (const p of d.liquidity.topPools) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${p.name}</td><td>${p.dex}</td><td>${fmtUsd(p.liquidityUsd)}</td><td>${fmtUsd(p.volume24hUsd)}</td>`;
+        tb.appendChild(tr);
+      }
+    }
+
+    async function loadTrending() {
+      $("trendingGrid").textContent = "Loading live Solana trending pools...";
+      try {
+        const d = await fetch("/api/trending").then((r) => r.json());
+        $("trendingGrid").innerHTML = "";
+        for (const t of d.tokens || []) {
+          const div = document.createElement("div");
+          div.className = "trend-item";
+          const chg = Number(t.change24hPct || 0);
+          div.innerHTML = `
+            <div class="row-between">
+              <strong>$${t.symbol}</strong>
+              <span style="color:${chg >= 0 ? "#34d399" : "#f87171"};font-size:12px;font-weight:700;">${chg >= 0 ? "+" : ""}${chg.toFixed(1)}%</span>
+            </div>
+            <div class="small">${t.poolName || t.name}</div>
+            <div class="row-between small" style="margin-top:8px;">
+              <span>Liq: ${fmtUsd(t.liquidityUsd)}</span>
+              <span>Vol: ${fmtUsd(t.volume24hUsd)}</span>
+            </div>`;
+          div.onclick = () => runCheck(t.mint);
+          $("trendingGrid").appendChild(div);
+        }
+      } catch (e) {
+        $("trendingGrid").textContent = "Failed to load trending pools: " + e.message;
+      }
+    }
+
+    async function connectWallet() {
+      const provider = window.solana || window.phantom?.solana;
+      if (!provider) {
+        alert("Phantom or a Solana wallet browser extension is required. Install Phantom from https://phantom.app");
+        return;
+      }
+      try {
+        const resp = await provider.connect();
+        const addr = resp.publicKey.toString();
+        $("btnWallet").textContent = addr.slice(0, 4) + "..." + addr.slice(-4);
+        $("walletAddr").textContent = addr;
+        $("walletBox").classList.remove("hidden");
+        $("walletTokens").textContent = "Scanning wallet SPL tokens on Solana Mainnet...";
+        const data = await fetch("/api/wallet?address=" + encodeURIComponent(addr)).then((r) => r.json());
+        $("walletTokens").innerHTML = "";
+        if (!data.tokens || data.tokens.length === 0) {
+          $("walletTokens").textContent = "No non-zero SPL token balances found in this wallet.";
+          return;
+        }
+        for (const tk of data.tokens) {
+          const btn = document.createElement("button");
+          btn.className = "chip";
+          btn.textContent = `${tk.mint.slice(0, 6)}... (${tk.uiAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })})`;
+          btn.onclick = () => runCheck(tk.mint);
+          $("walletTokens").appendChild(btn);
+        }
+      } catch (e) {
+        $("status").className = "status err";
+        $("status").textContent = "Wallet connect cancelled or failed: " + e.message;
+      }
+    }
+
+    $("btnCheck").onclick = () => runCheck($("mintInput").value);
+    $("mintInput").addEventListener("keydown", (e) => { if (e.key === "Enter") runCheck($("mintInput").value); });
+    document.querySelectorAll(".chip[data-mint]").forEach((el) => { el.onclick = () => runCheck(el.dataset.mint); });
+    $("btnRefreshTrend").onclick = loadTrending;
+    $("btnWallet").onclick = connectWallet;
+    $("btnBlink").onclick = () => {
+      const url = `${location.origin}/api/actions/check?mint=${currentMint}`;
+      navigator.clipboard?.writeText(url);
+      $("btnBlink").textContent = "Copied Blink URL!";
+      setTimeout(() => ($("btnBlink").textContent = "Copy Solana Blink URL"), 2000);
+    };
+
+    loadTrending();
+    runCheck("JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN");
+  </script>
+</body>
+</html>

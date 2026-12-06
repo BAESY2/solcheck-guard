@@ -1,0 +1,14 @@
+{
+  "name": "solcheck-guard",
+  "version": "1.0.0",
+  "description": "Pre-swap Solana token safety, liquidity, sell-pressure & wallet risk guard powered by CoinGecko Onchain API + Solana Mainnet RPC (Web App + Solana Blink + Telegram Bot)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "bot": "node bot/telegram-bot.mjs",
+    "test": "node --test test/analyzer.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
