@@ -1,5 +1,10 @@
 # SolCheck Guard — Pre-Swap Solana Token Safety & Liquidity Guard
 
+- **Live Public Demo**: https://baesy2.github.io/solcheck-guard/
+- **GitHub Repository**: https://github.com/BAESY2/solcheck-guard
+
+![SolCheck Guard Live UI](demo-screenshot.png)
+
 Plain-English pre-swap token safety, on-chain SPL authority verification, live DEX order-flow analysis, **Phantom wallet holdings scanner**, **Solana Blink (Actions v2.1.3)**, and **Telegram Bot** powered by **CoinGecko Onchain / GeckoTerminal API + Solana Mainnet RPC**.
 
 Built for **CoinGecko × Superteam Long Tail Hackathon (Consumer Apps Track)** — every single metric is live, deterministic, and linked directly to its on-chain / CoinGecko source (zero hallucinated or hardcoded figures).
