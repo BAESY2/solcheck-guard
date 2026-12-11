@@ -39,3 +39,6 @@ TELEGRAM_BOT_TOKEN=your_botfather_token npm run bot
 - `GET /api/trending` — Live trending Solana long-tail pools
 - `GET /api/wallet?address=<SOLANA_WALLET>` — Non-zero SPL token holdings for connected wallet
 - `GET /actions.json` & `GET /api/actions/check?mint=<SOLANA_MINT>` — Solana Actions / Blink endpoint
+
+---
+**More from the author:** [ZEC Route — non-custodial Zcash swaps](https://zecroute.com) · [ZecPocket — non-custodial ZEC wallet](https://zecpocket.com)
